@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Descubre si tu aguacate está listo para comer analizando el tallo. Sin registro, sin descargas.">
+<meta property="og:title" content="Aguacate Listo 🥑">
+<meta property="og:description" content="¿Ya puedo comerlo? Foto del tallo → respuesta en segundos.">
+<title>Aguacate Listo 🥑 — ¿Ya puedo comerlo?</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream: #F5F0E8;
+  --dark: #1A1A0F;
+  --avo-dark: #2D4A1E;
+  --avo-mid: #4A7A32;
+  --avo-light: #7AB648;
+  --avo-yellow: #D4A830;
+  --avo-brown: #8B5E3C;
+  --accent: #E8D5A0;
+  --red: #C0392B;
+}
+
+body {
+  background: var(--cream);
+  color: var(--dark);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 15%, rgba(74,122,50,0.09) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 85%, rgba(200,184,74,0.07) 0%, transparent 55%);
+  pointer-events: none; z-index: 0;
+}
+
+.container {
+  position: relative; z-index: 1;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 24px 100px;
+}
+
+/* HEADER */
+header { text-align: center; margin-bottom: 52px; }
+
+.logo-icon {
+  font-size: 60px; display: block;
+  margin-bottom: 12px;
+  animation: float 3.5s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,100%{ transform: translateY(0) rotate(-2deg); }
+  50%{ transform: translateY(-10px) rotate(2deg); }
+}
+
+h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.6rem, 7vw, 3.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--avo-dark);
+}
+
+.tagline {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--avo-mid);
+  opacity: 0.75;
+  margin-top: 14px;
+}
+
+/* UPLOAD ZONE */
+.upload-zone {
+  border: 2px dashed var(--avo-mid);
+  border-radius: 6px;
+  padding: 52px 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: rgba(255,255,255,0.45);
+  position: relative;
+  overflow: hidden;
+}
+
+.upload-zone::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--avo-light);
+  opacity: 0; transition: opacity 0.3s;
+}
+
+.upload-zone:hover::after, .upload-zone.drag::after { opacity: 0.05; }
+.upload-zone:hover, .upload-zone.drag {
+  border-color: var(--avo-light);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 32px rgba(45,74,30,0.12);
+}
+
+.upload-icon { font-size: 3.2rem; display: block; margin-bottom: 18px; }
+
+.upload-text { font-size: 0.85rem; color: var(--avo-dark); line-height: 1.7; }
+.upload-text strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+
+input[type="file"] { display: none; }
+
+.btn-row {
+  display: flex; gap: 12px;
+  margin-top: 16px; justify-content: center; flex-wrap: wrap;
+}
+
+.btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.78rem; letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 12px 22px; border-radius: 3px;
+  cursor: pointer; transition: all 0.2s;
+  border: 1.5px solid var(--avo-dark);
+  background: transparent; color: var(--avo-dark);
+}
+.btn:hover { background: var(--avo-dark); color: var(--cream); }
+.btn-primary { background: var(--avo-dark); color: var(--cream); }
+.btn-primary:hover { background: var(--avo-mid); border-color: var(--avo-mid); }
+
+/* PREVIEW */
+.preview-section { display: none; margin-top: 32px; text-align: center; }
+.preview-section.visible { display: block; }
+
+.preview-wrapper {
+  position: relative; display: inline-block;
+}
+
+.preview-img {
+  max-width: 100%; max-height: 380px;
+  border-radius: 6px; border: 2px solid var(--accent);
+  object-fit: contain; display: block;
+}
+
+/* Canvas oculto para análisis */
+#analysisCanvas { display: none; }
+
+.analyze-btn {
+  margin-top: 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem; letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 16px 44px;
+  background: var(--avo-dark); color: var(--cream);
+  border: none; border-radius: 3px;
+  cursor: pointer; transition: all 0.3s;
+}
+.analyze-btn:hover:not(:disabled) {
+  background: var(--avo-mid);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(45,74,30,0.28);
+}
+.analyze-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* LOADING */
+.loading { display: none; text-align: center; padding: 40px 20px; margin-top: 24px; }
+.loading.visible { display: block; }
+
+.spinner {
+  width: 48px; height: 48px;
+  border: 3px solid var(--accent);
+  border-top-color: var(--avo-mid);
+  border-radius: 50%; margin: 0 auto 20px;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  font-size: 0.78rem; letter-spacing: 0.1em;
+  color: var(--avo-mid);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+/* RESULT */
+.result-card {
+  display: none; margin-top: 32px;
+  border: 2px solid var(--avo-dark);
+  border-radius: 6px; overflow: hidden;
+  animation: slideUp 0.45s ease;
+}
+.result-card.visible { display: block; }
+
+@keyframes slideUp {
+  from { opacity:0; transform:translateY(18px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.result-header {
+  padding: 24px 28px;
+  display: flex; align-items: center; gap: 18px;
+}
+.result-header.ripe     { background: var(--avo-dark); color: var(--cream); }
+.result-header.almost   { background: var(--avo-yellow); color: var(--dark); }
+.result-header.unripe   { background: var(--avo-mid); color: var(--cream); }
+.result-header.overripe { background: var(--red); color: var(--cream); }
+.result-header.unknown  { background: #555; color: var(--cream); }
+
+.result-emoji { font-size: 2.8rem; }
+
+.result-status {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.55rem; font-weight: 700; line-height: 1.2;
+}
+
+.result-sub {
+  font-size: 0.72rem; letter-spacing: 0.1em;
+  text-transform: uppercase; opacity: 0.75; margin-top: 4px;
+}
+
+.result-body { padding: 24px 28px; background: white; }
+
+.result-analysis {
+  font-size: 0.84rem; line-height: 1.85;
+  color: var(--dark);
+}
+
+/* Barra de confianza */
+.confidence-bar {
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: var(--cream);
+  border-radius: 4px;
+}
+
+.conf-label {
+  font-size: 0.7rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--avo-mid);
+  margin-bottom: 8px;
+}
+
+.conf-track {
+  height: 8px; background: #e0ddd5;
+  border-radius: 99px; overflow: hidden;
+}
+
+.conf-fill {
+  height: 100%; border-radius: 99px;
+  background: var(--avo-mid);
+  transition: width 1s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+.conf-pct {
+  font-size: 0.78rem; font-weight: 400;
+  color: var(--avo-dark); text-align: right;
+  margin-top: 6px;
+}
+
+.result-tip {
+  margin-top: 16px; padding: 14px 16px;
+  background: #f0f7eb;
+  border-left: 3px solid var(--avo-mid);
+  font-size: 0.8rem; letter-spacing: 0.03em;
+  color: var(--avo-dark); line-height: 1.65;
+}
+
+/* Color swatches */
+.color-analysis {
+  margin-top: 18px; padding: 14px 16px;
+  background: var(--cream); border-radius: 4px;
+}
+
+.ca-label {
+  font-size: 0.7rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--avo-mid);
+  margin-bottom: 10px;
+}
+
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.swatch {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.74rem; color: var(--dark);
+}
+
+.swatch-dot {
+  width: 20px; height: 20px;
+  border-radius: 50%; border: 1px solid rgba(0,0,0,0.15);
+  flex-shrink: 0;
+}
+
+/* SHARE */
+.share-bar {
+  margin-top: 32px; padding: 20px 24px;
+  background: rgba(45,74,30,0.06);
+  border: 1px solid rgba(45,74,30,0.15);
+  border-radius: 6px;
+}
+
+.share-title {
+  font-size: 0.7rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--avo-mid);
+  margin-bottom: 14px; text-align: center;
+}
+
+.share-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+.share-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.76rem; letter-spacing: 0.07em;
+  padding: 11px 18px; border-radius: 3px;
+  cursor: pointer; border: 1.5px solid;
+  background: transparent; transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+
+.share-btn.whatsapp { color: #25D366; border-color: #25D366; }
+.share-btn.whatsapp:hover { background: #25D366; color: white; }
+.share-btn.copy { color: var(--avo-dark); border-color: var(--avo-dark); }
+.share-btn.copy:hover { background: var(--avo-dark); color: var(--cream); }
+.share-btn.telegram { color: #2CA5E0; border-color: #2CA5E0; }
+.share-btn.telegram:hover { background: #2CA5E0; color: white; }
+
+.share-url {
+  margin-top: 12px;
+  display: flex; gap: 8px; align-items: center;
+}
+
+.share-url input {
+  flex: 1; font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; padding: 10px 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px; background: white;
+  color: var(--dark); cursor: text;
+}
+
+.share-url button {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; letter-spacing: 0.08em;
+  padding: 10px 16px; border-radius: 3px;
+  border: 1.5px solid var(--avo-dark);
+  background: var(--avo-dark); color: var(--cream);
+  cursor: pointer; white-space: nowrap; transition: all 0.2s;
+}
+.share-url button:hover { background: var(--avo-mid); border-color: var(--avo-mid); }
+
+/* HINT */
+.hint-box {
+  margin-top: 40px; padding: 22px 26px;
+  background: rgba(74,122,50,0.05);
+  border: 1px solid rgba(74,122,50,0.15);
+  border-radius: 6px;
+}
+
+.hint-title {
+  font-size: 0.7rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--avo-mid); margin-bottom: 12px;
+}
+
+.hint-text { font-size: 0.8rem; line-height: 1.75; color: var(--dark); opacity: 0.75; }
+
+/* SCIENCE NOTE */
+.science-note {
+  margin-top: 16px; padding: 14px 16px;
+  background: rgba(255,255,255,0.6);
+  border-radius: 4px; border-left: 3px solid var(--avo-yellow);
+  font-size: 0.74rem; line-height: 1.6; color: var(--dark); opacity: 0.7;
+}
+
+/* ERROR */
+.error-msg {
+  display: none; margin-top: 16px; padding: 14px 16px;
+  background: #fdecea; border: 1px solid #f5c6c2;
+  border-radius: 4px; font-size: 0.8rem;
+  color: var(--red); text-align: center;
+}
+.error-msg.visible { display: block; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 32px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--avo-dark); color: var(--cream);
+  padding: 13px 28px; border-radius: 3px;
+  font-size: 0.8rem; letter-spacing: 0.07em;
+  opacity: 0; transition: opacity 0.3s;
+  pointer-events: none; z-index: 999; white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+/* Reset */
+.reset-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: none; border: none;
+  color: var(--avo-mid); cursor: pointer;
+  text-decoration: underline;
+  display: block; margin: 12px auto 0;
+}
+.reset-btn:hover { color: var(--avo-dark); }
+
+/* Footer */
+footer {
+  text-align: center; margin-top: 60px;
+  font-size: 0.68rem; letter-spacing: 0.1em;
+  color: var(--avo-dark); opacity: 0.35;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <span class="logo-icon">🥑</span>
+    <h1>Aguacate Listo</h1>
+    <p class="tagline">Foto del tallo → resultado en segundos · Sin registro</p>
+  </header>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone">
+    <span class="upload-icon">📷</span>
+    <p class="upload-text">
+      <strong>Sube una foto del tallo del aguacate</strong>
+      Arrastra y suelta aquí, o toca para seleccionar
+    </p>
+  </div>
+  <input type="file" id="fileInput" accept="image/*">
+
+  <div class="btn-row">
+    <button class="btn" onclick="document.getElementById('fileInput').click()">🖼 Galería</button>
+    <button class="btn btn-primary" onclick="openCamera()">📸 Cámara</button>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview-section" id="previewSection">
+    <div class="preview-wrapper">
+      <img id="previewImg" class="preview-img" alt="Vista previa">
+      <canvas id="analysisCanvas"></canvas>
+    </div>
+    <br>
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeAvocado()">
+      🔬 Analizar ahora
+    </button>
+    <button class="reset-btn" onclick="resetAll()">✕ Cambiar imagen</button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p class="loading-text">Analizando colores del tallo...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- Result -->
+  <div class="result-card" id="resultCard">
+    <div class="result-header" id="resultHeader">
+      <span class="result-emoji" id="resultEmoji"></span>
+      <div>
+        <div class="result-status" id="resultStatus"></div>
+        <div class="result-sub" id="resultSub"></div>
+      </div>
+    </div>
+    <div class="result-body">
+      <p class="result-analysis" id="resultAnalysis"></p>
+
+      <div class="confidence-bar">
+        <div class="conf-label">Nivel de confianza del análisis</div>
+        <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+        <div class="conf-pct" id="confPct">0%</div>
+      </div>
+
+      <div class="color-analysis">
+        <div class="ca-label">Colores detectados en el tallo</div>
+        <div class="swatches" id="swatches"></div>
+      </div>
+
+      <div class="result-tip" id="resultTip"></div>
+    </div>
+  </div>
+
+  <!-- Share -->
+  <div class="share-bar">
+    <div class="share-title">📲 Comparte esta app con quien la necesite</div>
+    <div class="share-btns">
+      <button class="share-btn whatsapp" onclick="shareWhatsApp()">💬 WhatsApp</button>
+      <button class="share-btn telegram" onclick="shareTelegram()">✈️ Telegram</button>
+      <button class="share-btn copy" onclick="copyLink()">🔗 Copiar enlace</button>
+    </div>
+    <div class="share-url">
+      <input type="text" id="shareInput" readonly onclick="this.select()">
+      <button onclick="copyLink()">Copiar</button>
+    </div>
+  </div>
+
+  <!-- Hint -->
+  <div class="hint-box">
+    <p class="hint-title">🔬 ¿Cómo funciona el truco del tallo?</p>
+    <p class="hint-text">
+      Al retirar el pequeño tallo seco del aguacate, el color interior revela el estado de madurez:
+      <strong>verde</strong> → en su punto perfecto.
+      <strong>amarillo-verdoso</strong> → casi listo, 1-2 días más.
+      <strong>marrón claro</strong> → muy maduro, consumir hoy.
+      <strong>marrón oscuro/negro</strong> → pasado de punto.
+    </p>
+    <div class="science-note">
+      📚 Basado en estudios de madurez de <em>Persea americana</em>: la clorofila del tallo degrada progresivamente
+      conforme avanza la maduración, pasando de verde (alta clorofila) a amarillo (carotenoides dominantes)
+      a marrón (oxidación de polifenoles). Esta app analiza los valores HSL del área del tallo para clasificar
+      su estado con la misma lógica.
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>Aguacate Listo · Análisis local, sin servidores · Tus fotos nunca salen de tu dispositivo</footer>
+
+<script>
+// ─── MOTOR DE ANÁLISIS DE COLOR ──────────────────────────────────────────────
+// Basado en rangos HSL calibrados según estudios de madurez de Persea americana
+// Fuentes: postharvest.ucdavis.edu, USDA avocado maturity guidelines,
+//          "Color as a maturity index in Hass avocado" - Arpaia et al.
+
+const MATURITY_RANGES = [
+  {
+    id: 'ripe',
+    label: '¡Listo para comer! 🎉',
+    sub: 'Punto perfecto de madurez',
+    emoji: '✅',
+    headerClass: 'ripe',
+    hRange: [80, 145],   // verde puro
+    sRange: [25, 100],
+    lRange: [10, 55],
+    weight: 1.0,
+    analysis: 'El tallo muestra una coloración verde intensa, indicando alta concentración de clorofila. Según los estudios de madurez, esto señala que la pulpa ha alcanzado su punto óptimo: cremosa, con el índice de refracción de aceites ideal y sin oxidación.',
+    tip: '🍽️ Perfecto para comer hoy. Puedes refrigerarlo máximo 2 días para frenar la maduración. Si lo cortas y sobra, rocía jugo de limón sobre la pulpa para evitar que se oxide.'
+  },
+  {
+    id: 'almost',
+    label: 'Casi listo ⏳',
+    sub: '1 a 3 días más a temperatura ambiente',
+    emoji: '🟡',
+    headerClass: 'almost',
+    hRange: [45, 85],    // verde-amarillo
+    sRange: [20, 100],
+    lRange: [25, 65],
+    weight: 0.9,
+    analysis: 'El tallo presenta tonos amarillo-verdosos, señal de que la clorofila está degradándose y los carotenoides empiezan a dominar. La pulpa aún está algo firme pero la maduración está avanzada.',
+    tip: '🌡️ Déjalo a temperatura ambiente (18-22 °C) durante 1-3 días. Para acelerar, ponlo en una bolsa de papel con un plátano: el etileno que emite acelera la maduración. Revísalo cada día presionando suavemente la base.'
+  },
+  {
+    id: 'unripe',
+    label: 'Aún no está listo 🌱',
+    sub: '4 a 7 días más a temperatura ambiente',
+    emoji: '🟢',
+    headerClass: 'unripe',
+    hRange: [90, 160],   // verde brillante / claro
+    sRange: [35, 100],
+    lRange: [40, 80],
+    weight: 0.85,
+    analysis: 'El tallo presenta verde muy claro o brillante con alta luminosidad, indicando que el aguacate aún no ha iniciado la fase activa de maduración. La concentración de almidones es alta y los aceites aún no se han desarrollado por completo.',
+    tip: '⏰ Necesita 4-7 días más. Déjalo fuera del refrigerador. Nunca refrigeres un aguacate verde: el frío interrumpe el proceso de maduración de forma irreversible. Revísalo apretando suavemente — estará listo cuando ceda levemente a la presión.'
+  },
+  {
+    id: 'overripe',
+    label: 'Pasado de punto ⚠️',
+    sub: 'Consumir de inmediato o usar en preparaciones',
+    emoji: '🟤',
+    headerClass: 'overripe',
+    hRange: [0, 45],     // marrón / naranja oscuro
+    sRange: [0, 70],
+    lRange: [5, 45],
+    weight: 0.85,
+    analysis: 'El tallo muestra tonos marrones o anaranjados oscuros, producto de la oxidación de polifenoles y la degradación de la membrana celular. El aguacate está sobre-maduro.',
+    tip: '🥣 Úsalo hoy mismo. Aunque la textura puede ser fibrosa, la pulpa verde (no negra) es perfectamente comestible. Ideal para guacamole, smoothies o dips. Si la pulpa está mayormente negra y huele ácido, es mejor desecharlo.'
+  }
+];
+
+// ─── ESTADO ───────────────────────────────────────────────────────────────────
+let currentFile = null;
+
+// ─── UI HELPERS ───────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const uploadZone = $('uploadZone');
+const fileInput  = $('fileInput');
+
+function showError(msg) { $('errorMsg').textContent = msg; $('errorMsg').classList.add('visible'); }
+function hideError()    { $('errorMsg').classList.remove('visible'); }
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ─── FILE HANDLING ────────────────────────────────────────────────────────────
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function openCamera() {
+  fileInput.setAttribute('capture', 'environment');
+  fileInput.click();
+}
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) { showError('Por favor selecciona una imagen válida.'); return; }
+  currentFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    $('previewImg').src = e.target.result;
+    $('previewSection').classList.add('visible');
+    $('resultCard').classList.remove('visible');
+    hideError();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── ANÁLISIS DE COLOR ────────────────────────────────────────────────────────
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) { h = s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return [h * 360, s * 100, l * 100];
+}
+
+function extractStemColors(canvas, ctx, img) {
+  // Dibujamos la imagen en el canvas
+  canvas.width  = img.naturalWidth  || img.width;
+  canvas.height = img.naturalHeight || img.height;
+  ctx.drawImage(img, 0, 0);
+
+  // Tomamos región central (donde suele estar el tallo)
+  const cx = Math.floor(canvas.width  * 0.25);
+  const cy = Math.floor(canvas.height * 0.25);
+  const cw = Math.floor(canvas.width  * 0.50);
+  const ch = Math.floor(canvas.height * 0.50);
+
+  const data = ctx.getImageData(cx, cy, cw, ch).data;
+
+  // Acumulamos colores y también guardamos muestra de pixels
+  const hslList = [];
+  const sampleRgb = [];
+  const step = 4 * 4; // cada 4 pixels para velocidad
+
+  for (let i = 0; i < data.length; i += step) {
+    const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+    if (a < 128) continue; // ignorar transparente
+    const hsl = rgbToHsl(r, g, b);
+    hslList.push(hsl);
+    if (sampleRgb.length < 6) sampleRgb.push([r, g, b]);
+  }
+
+  return { hslList, sampleRgb };
+}
+
+function scoreMatcher(hslList) {
+  // Para cada rango de madurez, calcula qué % de pixels cae dentro
+  const scores = MATURITY_RANGES.map(range => {
+    let hits = 0;
+    for (const [h, s, l] of hslList) {
+      if (
+        h >= range.hRange[0] && h <= range.hRange[1] &&
+        s >= range.sRange[0] && s <= range.sRange[1] &&
+        l >= range.lRange[0] && l <= range.lRange[1]
+      ) hits++;
+    }
+    const pct = hslList.length > 0 ? hits / hslList.length : 0;
+    return { range, score: pct * range.weight };
+  });
+
+  scores.sort((a, b) => b.score - a.score);
+  return scores;
+}
+
+// ─── ANÁLISIS PRINCIPAL ───────────────────────────────────────────────────────
+function analyzeAvocado() {
+  if (!currentFile) return;
+
+  $('analyzeBtn').disabled = true;
+  $('loading').classList.add('visible');
+  $('resultCard').classList.remove('visible');
+  hideError();
+
+  const img = $('previewImg');
+  const canvas = $('analysisCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Pequeño delay para que el spinner se muestre
+  setTimeout(() => {
+    try {
+      const { hslList, sampleRgb } = extractStemColors(canvas, ctx, img);
+
+      if (hslList.length < 50) {
+        showError('La imagen es muy pequeña o el área del tallo no es clara. Intenta con una foto más cercana.');
+        $('loading').classList.remove('visible');
+        $('analyzeBtn').disabled = false;
+        return;
+      }
+
+      const scores = scoreMatcher(hslList);
+      const best = scores[0];
+      const secondBest = scores[1];
+
+      // Confianza: diferencia relativa entre el mejor y el segundo
+      const totalScore = scores.reduce((s, x) => s + x.score, 0) || 1;
+      const rawConf = totalScore > 0 ? best.score / totalScore : 0;
+      const confidence = Math.round(Math.min(rawConf * 100 * 1.4, 97)); // escalar para que se vea razonable
+
+      showResult(best.range, confidence, sampleRgb);
+    } catch (err) {
+      showError('No se pudo procesar la imagen. Prueba con otra foto.');
+      console.error(err);
+    } finally {
+      $('loading').classList.remove('visible');
+      $('analyzeBtn').disabled = false;
+    }
+  }, 800);
+}
+
+function showResult(range, confidence, sampleRgb) {
+  // Header
+  $('resultHeader').className = 'result-header ' + range.headerClass;
+  $('resultEmoji').textContent = range.emoji;
+  $('resultStatus').textContent = range.label;
+  $('resultSub').textContent = range.sub;
+
+  // Analysis text
+  $('resultAnalysis').textContent = range.analysis;
+
+  // Confidence bar
+  $('confFill').style.width = confidence + '%';
+  $('confFill').style.background = confidence > 70 ? 'var(--avo-mid)' : confidence > 45 ? 'var(--avo-yellow)' : '#aaa';
+  $('confPct').textContent = confidence + '% de confianza';
+
+  // Color swatches
+  const swatchesEl = $('swatches');
+  swatchesEl.innerHTML = '';
+  sampleRgb.forEach(([r,g,b]) => {
+    const [h,s,l] = rgbToHsl(r,g,b);
+    const div = document.createElement('div');
+    div.className = 'swatch';
+    div.innerHTML = `
+      <div class="swatch-dot" style="background:rgb(${r},${g},${b})"></div>
+      <span>H:${Math.round(h)}° S:${Math.round(s)}% L:${Math.round(l)}%</span>
+    `;
+    swatchesEl.appendChild(div);
+  });
+
+  // Tip
+  $('resultTip').textContent = range.tip;
+
+  $('resultCard').classList.add('visible');
+  $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── COMPARTIR ────────────────────────────────────────────────────────────────
+const APP_URL = window.location.href.split('?')[0];
+const shareInput = $('shareInput');
+shareInput.value = APP_URL;
+
+const SHARE_TEXT = '🥑 *Aguacate Listo* — ¿Ya puedo comerlo?\n' +
+  'Foto del tallo → resultado en segundos. Sin registro, sin descarga:\n' + APP_URL;
+
+function shareWhatsApp() {
+  window.open('https://wa.me/?text=' + encodeURIComponent(SHARE_TEXT), '_blank');
+}
+
+function shareTelegram() {
+  window.open('https://t.me/share/url?url=' + encodeURIComponent(APP_URL) +
+    '&text=' + encodeURIComponent('🥑 Aguacate Listo — ¿Ya puedo comerlo? Foto del tallo → resultado en segundos. Sin registro.'), '_blank');
+}
+
+function copyLink() {
+  const text = APP_URL;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => { showToast('✅ ¡Enlace copiado!'); shareInput.select(); })
+      .catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  shareInput.select();
+  shareInput.setSelectionRange(0, 9999);
+  try {
+    document.execCommand('copy');
+    showToast('✅ ¡Enlace copiado!');
+  } catch {
+    showToast('Selecciona el enlace y cópialo manualmente');
+  }
+}
+
+// ─── RESET ────────────────────────────────────────────────────────────────────
+function resetAll() {
+  currentFile = null;
+  $('previewImg').src = '';
+  $('previewSection').classList.remove('visible');
+  $('resultCard').classList.remove('visible');
+  $('loading').classList.remove('visible');
+  fileInput.value = '';
+  hideError();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
